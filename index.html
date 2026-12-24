@@ -3048,6 +3048,17 @@
       savingsGoals: []
     };
 
+    // Sekce, se kterými web pracuje. Ostatní (vozidla, servis, tachometr, koš z aplikací Fingo pro iPhone a Mac)
+    // jen nese s sebou: bez toho by je první uložení z webu ze souboru smazalo.
+    const WEB_SECTIONS = ['transactions', 'recurring', 'categories', 'loans', 'budgets', 'savingsGoals'];
+
+    // Volat při každém načtení databáze. Cizí sekce předchozí databáze zahodí a převezme je z té načítané
+    // (prázdný objekt = nová nebo ukázková databáze bez cizích sekcí).
+    function carryOtherSections(parsed) {
+      Object.keys(state).forEach(k => { if (!WEB_SECTIONS.includes(k)) delete state[k]; });
+      Object.keys(parsed || {}).forEach(k => { if (!WEB_SECTIONS.includes(k)) state[k] = parsed[k]; });
+    }
+
     // Selected transactions for bulk deletion
     let selectedTransactionIds = [];
 
@@ -4219,6 +4230,7 @@
 
     // Seeding premium demo data for empty database profiles
     function initDemoData() {
+      carryOtherSections({});
       state.categories = [...defaultCategories];
       
       state.transactions = [
@@ -4261,6 +4273,7 @@
 
     // Prázdná databáze pro "Vytvořit novou databázi" — bez fiktivních demo transakcí
     function initEmptyData() {
+      carryOtherSections({});
       state.transactions = [];
       state.recurring = [];
       state.categories = [...defaultCategories];
@@ -4669,6 +4682,7 @@
           const parsed = await response.json();
           const resolved = resolveRelativeDates(parsed);
           
+          carryOtherSections(resolved);
           state.transactions = resolved.transactions || [];
           state.recurring = resolved.recurring || [];
           state.categories = resolved.categories || [];
@@ -4726,6 +4740,7 @@
                     lastFileModifiedTime = file.lastModified;
                     const text = await file.text();
                     const parsed = JSON.parse(text);
+                    carryOtherSections(parsed);
                     state.transactions = parsed.transactions || [];
                     state.recurring = parsed.recurring || [];
                     state.categories = parsed.categories || [];
@@ -4939,6 +4954,7 @@
         activeFileHandle = handle;
         await storeFileHandle(handle);
 
+        carryOtherSections(parsed);
         state.transactions = parsed.transactions || [];
         state.recurring = parsed.recurring || [];
         state.categories = parsed.categories || [];
@@ -4986,6 +5002,7 @@
           
           // Populate state
           const parsed = JSON.parse(text);
+          carryOtherSections(parsed);
           state.transactions = parsed.transactions || [];
           state.recurring = parsed.recurring || [];
           state.categories = parsed.categories || [];
@@ -5082,6 +5099,7 @@
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
+          carryOtherSections(parsed);
           state.transactions = parsed.transactions || [];
           state.recurring = parsed.recurring || [];
           state.categories = parsed.categories || [];
@@ -5702,6 +5720,7 @@
             throw new Error("Vybraný soubor nemá platný formát databáze Fingo.");
           }
           
+          carryOtherSections(parsed);
           state.transactions = parsed.transactions;
           state.recurring = parsed.recurring || [];
           state.categories = parsed.categories;
@@ -9533,6 +9552,7 @@
           const toNum = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
           const cleanItems = (arr) => (arr || []).filter(x => x && typeof x === 'object');
 
+          carryOtherSections(parsed);
           state.transactions = cleanItems(parsed.transactions).map(t => ({ ...t, amount: toNum(t.amount) }));
           state.recurring = cleanItems(parsed.recurring).map(r => ({ ...r, amount: toNum(r.amount) }));
           state.categories = cleanItems(parsed.categories);
@@ -10927,6 +10947,7 @@
                     const text = await file.text();
                     const parsed = JSON.parse(text);
 
+                    carryOtherSections(parsed);
                     state.transactions = parsed.transactions || [];
                     state.recurring = parsed.recurring || [];
                     state.categories = parsed.categories || [];
@@ -10980,6 +11001,7 @@
           const parsed = await response.json();
           const resolved = resolveRelativeDates(parsed);
           
+          carryOtherSections(resolved);
           state.transactions = resolved.transactions || [];
           state.recurring = resolved.recurring || [];
           state.categories = resolved.categories || [];
@@ -11020,6 +11042,7 @@
               const parsed = JSON.parse(text);
               
               if (typeof parsed === 'object' && Array.isArray(parsed.transactions) && Array.isArray(parsed.categories)) {
+                carryOtherSections(parsed);
                 state.transactions = parsed.transactions || [];
                 state.recurring = parsed.recurring || [];
                 state.categories = parsed.categories || [];
